@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher — AttendanceAI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030303;
+            --surface: rgba(18, 18, 20, 0.7);
+            --surface-elevated: rgba(30, 30, 35, 0.8);
+            --surface2: #1c1c1f;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-h: rgba(255, 255, 255, 0.15);
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --accent-h: #818cf8;
+            --green: #10b981;
+            --red: #f43f5e;
+            --amber: #f59e0b;
+            --blue: #3b82f6;
+            --text1: #fdfdfd;
+            --text2: #a1a1aa;
+            --text3: #71717a;
+            --sidebar: 240px;
+            --header: 64px;
+            --r: 10px;
+            --rl: 16px;
+            --glass: blur(14px) saturate(180%);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html {
+            font-size: 14px;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, blinkmacsystemfont, 'Segoe UI', roboto, sans-serif;
+            background: var(--bg);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.05) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(59, 130, 246, 0.05) 0px, transparent 50%);
+            color: var(--text1);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button {
+            font-family: inherit;
+            cursor: pointer;
+            border: none;
+            outline: none;
+            background: none;
+        }
+
+        input,
+        select,
+        textarea {
+            font-family: inherit
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border2);
+            border-radius: 10px;
+        }
+
+        .page {
+            display: none
+        }
+
+        .page.active {
+            display: flex;
+            min-height: 100vh;
+            animation: fadeInBody 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            perspective: 2000px;
+        }
+
+        @keyframes fadeInBody {
+            from {
+                opacity: 0;
+                filter: blur(10px);
+                transform: translateZ(-100px) translateY(30px) rotateX(5deg);
+            }
+
+            to {
+                opacity: 1;
+                filter: blur(0);
+                transform: translateZ(0) translateY(0) rotateX(0);
+            }
+        }
+
+        @keyframes fi {
+            from {
+                opacity: 0;
+                transform: translateY(20px) translateZ(-30px) rotateX(-8deg);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) translateZ(0) rotateX(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(-40px) translateZ(-20px) rotateY(-15deg);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0) translateZ(0) rotateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                transform: scale(0.95);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .animate-fade {
+            animation: fi 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        .animate-slide {
+            animation: slideIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        .animate-scale {
+            animation: scaleIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes activeNavGlow {
+            from {
+                box-shadow: 0 0 8px rgba(99, 102, 241, 0.4), inset 0 0 4px rgba(99, 102, 241, 0.2);
+                border-color: rgba(99, 102, 241, 0.3);
+            }
+
+            to {
+                box-shadow: 0 0 20px rgba(99, 102, 241, 0.8), inset 0 0 10px rgba(99, 102, 241, 0.5);
+                border-color: rgba(99, 102, 241, 0.6);
+            }
+        }
+
+        @keyframes cardHoverFloat {
+            0% {
+                transform: translateY(-4px) rotateX(2deg) rotateY(-1deg) translateZ(10px);
+            }
+
+            50% {
+                transform: translateY(-8px) rotateX(3deg) rotateY(-2deg) translateZ(15px);
+            }
+
+            100% {
+                transform: translateY(-4px) rotateX(2deg) rotateY(-1deg) translateZ(10px);
+            }
+        }
+
+        .stagger-1 {
+            animation-delay: 0.1s;
+        }
+
+        .stagger-2 {
+            animation-delay: 0.18s;
+        }
+
+        .stagger-3 {
+            animation-delay: 0.26s;
+        }
+
+        .stagger-4 {
+            animation-delay: 0.34s;
+        }
+
+        /* ── INTERACTION REFINEMENTS ── */
+        .nav-btn {
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .nav-btn:hover {
+            background: rgba(99, 102, 241, 0.08);
+            transform: translateX(6px);
+            color: var(--text1);
+        }
+
+        /* SC hover moved down */
+
+        .btn-p,
+        .btn-s,
+        .lw-btn,
+        .btn-out,
+        .btn-xs {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+
+        .btn-p:active,
+        .btn-s:active,
+        .lw-btn:active,
+        .btn-out:active {
+            transform: scale(0.94) translateY(2px) !important;
+        }
+
+        /* ── TABLE ROW ANIMATION ── */
+        .tbl tbody tr {
+            animation: fi 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+            opacity: 0;
+        }
+
+        .tbl tbody tr:nth-child(1) {
+            animation-delay: 0.05s;
+        }
+
+        .tbl tbody tr:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .tbl tbody tr:nth-child(3) {
+            animation-delay: 0.15s;
+        }
+
+        .tbl tbody tr:nth-child(4) {
+            animation-delay: 0.2s;
+        }
+
+        .tbl tbody tr:nth-child(5) {
+            animation-delay: 0.25s;
+        }
+
+        /* Glassmorphism touches */
+        .glass {
+            background: rgba(24, 24, 27, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* ══ LOGIN ══ */
+        #login-page {
+            align-items: center;
+            justify-content: center;
+            background: #020617;
+            perspective: 1200px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #login-page::before,
+        #login-page::after {
+            content: '';
+            position: absolute;
+            width: 70vw;
+            height: 70vh;
+            border-radius: 50%;
+            filter: blur(140px);
+            z-index: -1;
+            animation: orbFloat 15s infinite ease-in-out alternate;
+        }
+
+        #login-page::before {
+            background: rgba(99, 102, 241, 0.15);
+            top: -20%;
+            left: -10%;
+        }
+
+        #login-page::after {
+            background: rgba(16, 185, 129, 0.1);
+            bottom: -20%;
+            right: -10%;
+            animation-delay: -7s;
+            animation-direction: alternate-reverse;
+        }
+
+        @keyframes orbFloat {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            100% {
+                transform: translate(150px, 100px) scale(1.2);
+            }
+        }
+
+        .login-wrap {
+            width: 100%;
+            max-width: 380px;
+            padding: 44px 38px;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(24px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: var(--rl);
+            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            transform-style: preserve-3d;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .animate-3d {
+            animation: entrance3D 1s cubic-bezier(0.16, 1, 0.3, 1) forwards, float3D 6s ease-in-out infinite alternate 1s;
+        }
+
+        @keyframes entrance3D {
+            from {
+                opacity: 0;
+                transform: translateY(60px) rotateX(15deg) scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) rotateX(0deg) scale(1);
+            }
+        }
+
+        @keyframes float3D {
+            0% {
+                transform: rotateX(2deg) rotateY(-2deg) translateY(0);
+            }
+
+            100% {
+                transform: rotateX(-2deg) rotateY(2deg) translateY(-10px);
+            }
+        }
+
+        .login-wrap>* {
+            transform: translateZ(40px);
+            transition: transform 0.3s;
+        }
+
+        .login-wrap:hover>* {
+            transform: translateZ(60px);
+        }
+
+        .lw-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: var(--r);
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .85rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 22px
+        }
+
+        .lw-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            letter-spacing: -.02em;
+            margin-bottom: 4px
+        }
+
+        .lw-sub {
+            font-size: .82rem;
+            color: var(--text2);
+            margin-bottom: 28px
+        }
+
+        .lw-label {
+            display: block;
+            font-size: .75rem;
+            font-weight: 500;
+            color: var(--text2);
+            margin-bottom: 5px
+        }
+
+        .lw-field {
+            margin-bottom: 14px
+        }
+
+        .lw-input {
+            width: 100%;
+            padding: 8px 11px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            color: var(--text1);
+            font-size: .85rem;
+            outline: none;
+            transition: border .15s
+        }
+
+        .lw-input:focus {
+            border-color: var(--accent)
+        }
+
+        .lw-input::placeholder {
+            color: var(--text3)
+        }
+
+        .lw-btn {
+            width: 100%;
+            padding: 8px;
+            margin-top: 4px;
+            background: var(--accent);
+            border: none;
+            border-radius: var(--r);
+            color: #fff;
+            font-size: .85rem;
+            font-weight: 600;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 12px var(--accent-glow), inset 0 -2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 4px rgba(255, 255, 255, 0.2);
+            transform-style: preserve-3d;
+        }
+
+        .lw-btn:hover {
+            transform: translateY(-3px) rotateX(10deg) translateZ(10px);
+            filter: brightness(1.15);
+            box-shadow: 0 8px 20px var(--accent-glow), inset 0 -2px 4px rgba(0, 0, 0, 0.1), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+        }
+
+        .lw-btn:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .lw-err {
+            font-size: .78rem;
+            color: var(--red);
+            min-height: 14px;
+            margin-top: 8px;
+            text-align: center
+        }
+
+        .lw-foot {
+            font-size: .75rem;
+            color: var(--text3);
+            text-align: center;
+            margin-top: 20px
+        }
+
+        .lw-foot a {
+            color: var(--accent)
+        }
+
+        /* ══ DASHBOARD ══ */
+        #dashboard-page {
+            flex-direction: row
+        }
+
+        .sidebar {
+            width: var(--sidebar);
+            min-height: 100vh;
+            background: var(--bg);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            padding: 14px 10px;
+        }
+
+        .sb-brand {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 6px 4px;
+            margin-bottom: 22px
+        }
+
+        .sb-ico {
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .72rem;
+            font-weight: 700;
+            color: #fff;
+            flex-shrink: 0
+        }
+
+        .sb-nm {
+            font-size: .85rem;
+            font-weight: 600;
+            letter-spacing: -.01em
+        }
+
+        .sb-nm small {
+            display: block;
+            font-size: .68rem;
+            color: var(--text3);
+            font-weight: 400
+        }
+
+        .sb-sec {
+            font-size: .66rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: var(--text3);
+            padding: 0 6px;
+            margin: 18px 0 5px
+        }
+
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 7px;
+            border-radius: var(--r);
+            border: none;
+            background: transparent;
+            color: var(--text2);
+            font-size: .81rem;
+            font-weight: 500;
+            width: 100%;
+            text-align: left;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            margin-bottom: 1px;
+            position: relative;
+            transform-style: preserve-3d;
+        }
+
+        .nav-btn:hover {
+            background: rgba(99, 102, 241, 0.08);
+            color: var(--text1);
+            transform: translateX(8px) translateZ(8px) rotateY(-5deg);
+        }
+
+        .nav-btn.active {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--accent-h);
+            font-weight: 600;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            transform: translateX(5px) translateZ(5px);
+            animation: activeNavGlow 2s infinite alternate ease-in-out;
+        }
+
+        .ni {
+            font-size: .9rem;
+            width: 17px;
+            text-align: center;
+            flex-shrink: 0;
+            opacity: .65
+        }
+
+        .sb-bot {
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid var(--border)
+        }
+
+        .sb-user {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            border-radius: var(--r);
+            background: var(--surface2);
+            margin-bottom: 7px
+        }
+
+        .sb-av {
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .7rem;
+            font-weight: 700;
+            color: #fff;
+            flex-shrink: 0
+        }
+
+        .sb-uname {
+            font-size: .78rem;
+            font-weight: 600;
+            line-height: 1.3
+        }
+
+        .sb-cls {
+            font-size: .67rem;
+            color: var(--text3)
+        }
+
+        .btn-out {
+            width: 100%;
+            padding: 6px;
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            background: transparent;
+            color: var(--text2);
+            font-size: .75rem;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+
+        .btn-out:hover {
+            background: var(--surface2);
+            color: var(--red);
+            border-color: rgba(239, 68, 68, .3);
+            transform: translateY(-2px) rotateX(5deg) translateZ(5px);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.1), inset 0 1px 2px rgba(255, 255, 255, 0.05);
+        }
+
+        .main {
+            margin-left: var(--sidebar);
+            flex: 1;
+            display: flex;
+            flex-direction: column
+        }
+
+        .topbar {
+            height: var(--header);
+            padding: 0 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg);
+            position: sticky;
+            top: 0;
+            z-index: 50
+        }
+
+        .tb-bc {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: .81rem;
+            color: var(--text2)
+        }
+
+        .tb-bc strong {
+            color: var(--text1);
+            font-weight: 600
+        }
+
+        .tb-sep {
+            color: var(--text3)
+        }
+
+        .live-pill {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: .73rem;
+            color: var(--green);
+            border: 1px solid rgba(34, 197, 94, .2);
+            background: rgba(34, 197, 94, .05);
+            border-radius: 20px;
+            padding: 4px 9px
+        }
+
+        .l-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: bk 2s infinite
+        }
+
+        @keyframes bk {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: .3
+            }
+        }
+
+        .content {
+            padding: 22px;
+            flex: 1
+        }
+
+        /* ── STAT ROW ── */
+        .stat-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+            perspective: 1200px;
+        }
+
+        .sc {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--rl);
+            padding: 18px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .sc:hover {
+            transform: translateY(-8px) rotateX(10deg) rotateY(-5deg) scale3d(1.02, 1.02, 1.02);
+            border-color: var(--accent);
+            box-shadow: -10px 20px 30px -10px rgba(0, 0, 0, 0.6), inset 0 1px 2px rgba(255, 255, 255, 0.2);
+            z-index: 10;
+        }
+
+        .sc>* {
+            transform: translateZ(20px);
+            transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .sc:hover>* {
+            transform: translateZ(40px);
+        }
+
+        .sc-l {
+            font-size: .7rem;
+            font-weight: 500;
+            color: var(--text3);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-bottom: 7px
+        }
+
+        .sc-v {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -.03em;
+            line-height: 1
+        }
+
+        .sc-v.indigo {
+            color: var(--accent-h)
+        }
+
+        .sc-v.green {
+            color: var(--green)
+        }
+
+        .sc-v.amber {
+            color: var(--amber)
+        }
+
+        /* ── CARD ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--rl);
+            margin-bottom: 14px;
+            transform-style: preserve-3d;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            perspective: 1500px;
+        }
+
+        .card:hover {
+            box-shadow: -15px 30px 40px -15px rgba(0, 0, 0, 0.8), 0 0 20px rgba(99, 102, 241, 0.15), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+            border-color: var(--accent);
+            animation: cardHoverFloat 4s infinite ease-in-out;
+            z-index: 10;
+        }
+
+        .card-top,
+        .card-body {
+            transform: translateZ(15px);
+            transition: transform 0.5s;
+        }
+
+        .card:hover .card-top,
+        .card:hover .card-body {
+            transform: translateZ(25px);
+        }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .ct-title {
+            font-size: .88rem;
+            font-weight: 600;
+            letter-spacing: -.01em
+        }
+
+        .ct-sub {
+            font-size: .72rem;
+            color: var(--text3);
+            margin-top: 2px
+        }
+
+        /* ── BUTTONS ── */
+        .btn-p {
+            padding: 6px 14px;
+            border-radius: var(--r);
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-size: .78rem;
+            font-weight: 600;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 12px var(--accent-glow), inset 0 -2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 4px rgba(255, 255, 255, 0.2);
+            transform-style: preserve-3d;
+        }
+
+        .btn-p:hover {
+            opacity: 1;
+            transform: translateY(-3px) rotateX(10deg) translateZ(10px);
+            filter: brightness(1.15);
+            box-shadow: 0 8px 20px var(--accent-glow), inset 0 -2px 4px rgba(0, 0, 0, 0.1), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-p:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .btn-s {
+            padding: 6px 12px;
+            border-radius: var(--r);
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text2);
+            font-size: .78rem;
+            font-weight: 500;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+
+        .btn-s:hover {
+            background: var(--surface);
+            color: var(--text1);
+            transform: translateY(-3px) rotateX(10deg) translateZ(5px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.1);
+            border-color: var(--border-h);
+        }
+
+        /* ── TABLE ── */
+        .tbl {
+            width: 100%;
+            border-collapse: collapse
+        }
+
+        .tbl th {
+            padding: 9px 15px;
+            font-size: .7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--text3);
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            white-space: nowrap
+        }
+
+        .tbl td {
+            padding: 11px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, .04);
+            font-size: .82rem;
+            vertical-align: middle
+        }
+
+        .tbl tbody tr:last-child td {
+            border-bottom: none
+        }
+
+        .tbl tbody tr:hover td {
+            background: rgba(255, 255, 255, .02)
+        }
+
+        /* ── STUDENT AVATARS ── */
+        .stu-ph {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 1px solid var(--border);
+            display: block;
+        }
+
+        .stu-init {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--accent-glow);
+            color: var(--accent-h);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border: 1px solid var(--accent);
+            text-transform: uppercase;
+        }
+
+        /* ── BADGE ── */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: .7rem;
+            font-weight: 600;
+            white-space: nowrap
+        }
+
+        .bg-green {
+            background: rgba(34, 197, 94, .1);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, .18)
+        }
+
+        .bg-indigo {
+            background: rgba(99, 102, 241, .1);
+            color: #a5b4fc;
+            border: 1px solid rgba(99, 102, 241, .18)
+        }
+
+        .bg-amber {
+            background: rgba(245, 158, 11, .1);
+            color: #fcd34d;
+            border: 1px solid rgba(245, 158, 11, .18)
+        }
+
+        .bg-blue {
+            background: rgba(59, 130, 246, .1);
+            color: #93c5fd;
+            border: 1px solid rgba(59, 130, 246, .18)
+        }
+
+        .bg-neutral {
+            background: var(--surface2);
+            color: var(--text2);
+            border: 1px solid var(--border)
+        }
+
+        /* ── FILTER BAR ── */
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap
+        }
+
+        .fl {
+            font-size: .72rem;
+            color: var(--text3);
+            font-weight: 500
+        }
+
+        .f-sel {
+            padding: 4px 8px;
+            border-radius: var(--r);
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text1);
+            font-size: .76rem;
+            outline: none;
+            cursor: pointer
+        }
+
+        .f-sel:focus {
+            border-color: var(--accent)
+        }
+
+        .f-date {
+            padding: 4px 8px;
+            border-radius: var(--r);
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text1);
+            font-size: .76rem;
+            outline: none
+        }
+
+        .f-date:focus {
+            border-color: var(--accent)
+        }
+
+        .btn-xs {
+            padding: 4px 10px;
+            border-radius: var(--r);
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text2);
+            font-size: .74rem;
+            transition: all .12s
+        }
+
+        .btn-xs:hover {
+            background: var(--surface);
+            color: var(--text1)
+        }
+
+        .btn-xs.a {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff
+        }
+
+        /* ── AVATAR ── */
+        .stu-ph {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            object-fit: cover;
+            border: 1px solid var(--border)
+        }
+
+        .stu-init {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: rgba(99, 102, 241, .15);
+            border: 1px solid rgba(99, 102, 241, .2);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .7rem;
+            font-weight: 700;
+            color: var(--accent-h)
+        }
+
+        /* ── SPINNER ── */
+        .spin {
+            display: inline-block;
+            width: 13px;
+            height: 13px;
+            border: 2px solid rgba(255, 255, 255, .2);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: rot .6s linear infinite;
+            vertical-align: middle;
+            margin-right: 5px
+        }
+
+        @keyframes rot {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        /* ── EMPTY ── */
+        .empty {
+            padding: 44px 20px;
+            text-align: center;
+            color: var(--text3)
+        }
+
+        .e-ico {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            opacity: .5
+        }
+
+        .empty p {
+            font-size: .8rem
+        }
+
+        /* ══ ADD STUDENT MODAL ══════════════════════════════════ */
+        .modal-bg {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .7);
+            backdrop-filter: blur(6px);
+            z-index: 400;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px
+        }
+
+        .modal-bg.open {
+            display: flex
+        }
+
+        .modal {
+            background: #111113;
+            border: 1px solid var(--border2);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 600px;
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: 0 32px 80px rgba(0, 0, 0, .8);
+            animation: mi .25s cubic-bezier(.16, 1, .3, 1)
+        }
+
+        @keyframes mi {
+            from {
+                opacity: 0;
+                transform: scale(.96) translateY(8px)
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0)
+            }
+        }
+
+        .modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 22px 24px 0
+        }
+
+        .mh-title {
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: -.01em
+        }
+
+        .mh-sub {
+            font-size: .76rem;
+            color: var(--text3);
+            margin-top: 3px
+        }
+
+        .modal-close {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text2);
+            font-size: .85rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all .12s
+        }
+
+        .modal-close:hover {
+            background: rgba(239, 68, 68, .1);
+            border-color: rgba(239, 68, 68, .25);
+            color: var(--red)
+        }
+
+        .modal-body {
+            padding: 20px 24px 24px
+        }
+
+        .f-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px
+        }
+
+        .f-field label {
+            display: block;
+            font-size: .75rem;
+            font-weight: 500;
+            color: var(--text2);
+            margin-bottom: 5px
+        }
+
+        .f-in {
+            width: 100%;
+            padding: 8px 10px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            color: var(--text1);
+            font-size: .83rem;
+            outline: none;
+            transition: border .15s;
+        }
+
+        .f-in:focus {
+            border-color: var(--accent)
+        }
+
+        .f-in::placeholder {
+            color: var(--text3)
+        }
+
+        .f-select {
+            width: 100%;
+            padding: 8px 10px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            color: var(--text1);
+            font-size: .83rem;
+            outline: none;
+            cursor: pointer;
+            transition: border .15s;
+        }
+
+        .f-select:focus {
+            border-color: var(--accent)
+        }
+
+        /* Photo section */
+        .photo-section {
+            margin-bottom: 16px
+        }
+
+        .ps-label {
+            display: block;
+            font-size: .75rem;
+            font-weight: 500;
+            color: var(--text2);
+            margin-bottom: 8px
+        }
+
+        .cap-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 10px
+        }
+
+        .cap-tab {
+            padding: 5px 14px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text2);
+            font-size: .76rem;
+            font-weight: 500;
+            transition: all .12s
+        }
+
+        .cap-tab.active {
+            background: var(--surface2);
+            color: var(--text1);
+            border-color: var(--border2)
+        }
+
+        .cam-zone {
+            background: var(--surface2);
+            border: 1px dashed var(--border2);
+            border-radius: var(--rl);
+            padding: 24px;
+            min-height: 180px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .cz-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: 1px solid var(--border2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--text3)
+        }
+
+        .cz-text {
+            font-size: .78rem;
+            color: var(--text3);
+            text-align: center
+        }
+
+        #webcam-feed {
+            border-radius: var(--r);
+            display: none;
+            max-width: 100%;
+            border: 1px solid var(--border2)
+        }
+
+        #captured-canvas {
+            border-radius: var(--r);
+            display: none;
+            max-width: 100%;
+            border: 1px solid rgba(34, 197, 94, .3)
+        }
+
+        .cam-controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center
+        }
+
+        .upload-zone {
+            background: var(--surface2);
+            border: 1px dashed var(--border2);
+            border-radius: var(--rl);
+            padding: 32px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all .15s;
+            display: none;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--accent);
+            background: rgba(99, 102, 241, .04)
+        }
+
+        .uz-text {
+            font-size: .8rem;
+            color: var(--text2);
+            text-align: center
+        }
+
+        .uz-hint {
+            font-size: .72rem;
+            color: var(--text3)
+        }
+
+        #preview-img {
+            display: none;
+            max-width: 100%;
+            border-radius: var(--r);
+            margin-top: 10px;
+            border: 1px solid rgba(34, 197, 94, .25)
+        }
+
+        #file-input {
+            display: none
+        }
+
+        /* Modal footer */
+        .modal-foot {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px
+        }
+
+        .mf-cancel {
+            flex: 1;
+            padding: 9px;
+            border-radius: var(--r);
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text2);
+            font-size: .83rem;
+            font-weight: 500;
+            transition: all .12s
+        }
+
+        .mf-cancel:hover {
+            background: var(--surface);
+            color: var(--text1)
+        }
+
+        .mf-save {
+            flex: 2;
+            padding: 9px;
+            border-radius: var(--r);
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-size: .83rem;
+            font-weight: 600;
+            transition: opacity .15s
+        }
+
+        .mf-save:hover {
+            opacity: .9
+        }
+
+        .mf-save:disabled {
+            opacity: .5;
+            cursor: not-allowed
+        }
+
+        .msg-bar {
+            min-height: 16px;
+            font-size: .76rem;
+            border-radius: var(--r);
+            padding: 6px 10px;
+            margin-bottom: 8px
+        }
+
+        .msg-bar.ok {
+            background: rgba(34, 197, 94, .08);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, .15)
+        }
+
+        .msg-bar.err {
+            background: rgba(239, 68, 68, .08);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, .15)
+        }
+
+        @media(max-width:720px) {
+            .sidebar {
+                display: none
+            }
+
+            .main {
+                margin-left: 0
+            }
+
+            .f-grid {
+                grid-template-columns: 1fr
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ══ LOGIN ══ -->
+    <div id="login-page" class="page active">
+        <div class="login-wrap animate-3d" id="login-box">
+            <div class="lw-logo">AG</div>
+            <h1 class="lw-title">Teacher Portal</h1>
+            <p class="lw-sub">Sign in with credentials provided by your administrator.</p>
+            <form id="login-form" autocomplete="off">
+                <div class="lw-field">
+                    <label class="lw-label" for="t-email">Email</label>
+                    <input class="lw-input" type="email" id="t-email" placeholder="teacher@college.com" required
+                        autocomplete="email">
+                </div>
+                <div class="lw-field">
+                    <label class="lw-label" for="t-password">Password</label>
+                    <input class="lw-input" type="password" id="t-password" placeholder="••••••••" required>
+                </div>
+                <button class="lw-btn" type="submit" id="login-btn">Sign in</button>
+                <p class="lw-err" id="login-error"></p>
+            </form>
+            <p class="lw-foot">Admin? <a href="index.html">Admin Portal →</a></p>
+        </div>
+    </div>
+
+    <!-- ══ DASHBOARD ══ -->
+    <div id="dashboard-page" class="page">
+        <aside class="sidebar">
+            <div class="sb-brand">
+                <div class="sb-ico">AG</div>
+                <div class="sb-nm">AttendanceAI <small>Teacher</small></div>
+            </div>
+
+            <div class="sb-sec">Navigation</div>
+            <button class="nav-btn active" data-tab="students"><span class="ni">◈</span> My Students</button>
+            <button class="nav-btn" data-tab="attendance"><span class="ni">≡</span> Attendance</button>
+
+            <div class="sb-bot">
+                <div class="sb-user">
+                    <div class="sb-av" id="sb-avatar">T</div>
+                    <div>
+                        <div class="sb-uname" id="sb-name">Teacher</div>
+                        <div class="sb-cls" id="sb-class">Class —</div>
+                    </div>
+                </div>
+                <button class="btn-out" id="logout-btn">Sign out</button>
+            </div>
+        </aside>
+
+        <div class="main">
+            <div class="topbar">
+                <div class="tb-bc">
+                    <span>AttendanceAI</span><span class="tb-sep">/</span>
+                    <strong id="tb-title">Students</strong>
+                </div>
+                <div class="live-pill"><span class="l-dot"></span> System Live</div>
+            </div>
+
+            <div class="content">
+
+                <!-- Students tab -->
+                <div id="panel-students" class="tab-panel">
+                    <div class="stat-row">
+                        <div class="sc animate-scale stagger-1">
+                            <div class="sc-l">Total Students</div>
+                            <div class="sc-v indigo" id="stat-total">—</div>
+                        </div>
+                        <div class="sc animate-scale stagger-2">
+                            <div class="sc-l">Face Enrolled</div>
+                            <div class="sc-v green" id="stat-enrolled">—</div>
+                        </div>
+                        <div class="sc animate-scale stagger-3">
+                            <div class="sc-l">Today Present</div>
+                            <div class="sc-v amber" id="stat-today">—</div>
+                        </div>
+                    </div>
+                    <div class="card animate-fade stagger-4">
+                        <div class="card-top">
+                            <div>
+                                <div class="ct-title">Student Roster — <span id="class-name-lbl"
+                                        style="color:var(--accent-h)">—</span></div>
+                                <div class="ct-sub">All enrolled students in your class</div>
+                            </div>
+                            <button class="btn-p" id="open-add-modal">+ Enroll student</button>
+                        </div>
+                        <div class="filter-bar">
+                            <span class="fl">Filter:</span>
+                            <select class="f-sel" id="sf-year">
+                                <option value="">All Years</option>
+                                <option>1st Year</option>
+                                <option>2nd Year</option>
+                                <option>3rd Year</option>
+                                <option>4th Year</option>
+                            </select>
+                            <select class="f-sel" id="sf-gender">
+                                <option value="">All Genders</option>
+                                <option>Male</option>
+                                <option>Female</option>
+                                <option>Other</option>
+                            </select>
+                            <button class="btn-xs a" onclick="filterStudents()">Apply</button>
+                            <button class="btn-xs" onclick="clearStudentFilters()">Clear</button>
+                        </div>
+                        <table class="tbl">
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <th>Name</th>
+                                    <th>Roll No.</th>
+                                    <th>Year</th>
+                                    <th>Gender</th>
+                                    <th>Photo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="students-tbody">
+                                <tr>
+                                    <td colspan="6">
+                                        <div class="empty"><span class="spin" style="width:15px;height:15px"></span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Attendance tab -->
+                <div id="panel-attendance" class="tab-panel" style="display:none">
+                    <div class="stat-row">
+                        <div class="sc animate-scale stagger-1">
+                            <div class="sc-l">Today Present</div>
+                            <div class="sc-v indigo" id="att-today">—</div>
+                        </div>
+                        <div class="sc animate-scale stagger-2">
+                            <div class="sc-l">Total Records</div>
+                            <div class="sc-v green" id="att-total">—</div>
+                        </div>
+                        <div class="sc animate-scale stagger-3">
+                            <div class="sc-l">Male Present</div>
+                            <div class="sc-v amber" id="att-male">—</div>
+                        </div>
+                    </div>
+                    <div class="card animate-fade stagger-4">
+                        <div class="card-top">
+                            <div>
+                                <div class="ct-title">Attendance Log</div>
+                                <div class="ct-sub">Filter records by date, year, or gender</div>
+                            </div>
+                        </div>
+                        <div class="filter-bar">
+                            <span class="fl">Filter:</span>
+                            <input class="f-date" type="date" id="af-date">
+                            <select class="f-sel" id="af-year">
+                                <option value="">All Years</option>
+                                <option>1st Year</option>
+                                <option>2nd Year</option>
+                                <option>3rd Year</option>
+                                <option>4th Year</option>
+                            </select>
+                            <select class="f-sel" id="af-gender">
+                                <option value="">All Genders</option>
+                                <option>Male</option>
+                                <option>Female</option>
+                                <option>Other</option>
+                            </select>
+                            <button class="btn-xs a" onclick="filterAtt()">Apply</button>
+                            <button class="btn-xs" onclick="clearAttFilters()">Clear</button>
+                        </div>
+                        <table class="tbl">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Roll No.</th>
+                                    <th>Year</th>
+                                    <th>Gender</th>
+                                    <th>Date</th>
+                                    <th>Time</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ ADD STUDENT MODAL ══ -->
+    <div id="add-modal" class="modal-bg">
+        <div class="modal">
+            <div class="modal-head">
+                <div>
+                    <div class="mh-title">Enroll New Student</div>
+                    <div class="mh-sub">Fill details and provide a clear face photo for recognition</div>
+                </div>
+                <button class="modal-close" id="close-modal">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="add-student-form">
+                    <div class="f-grid">
+                        <div class="f-field"><label>Full Name *</label><input class="f-in" id="s-name"
+                                placeholder="e.g. Arjun Sharma" required></div>
+                        <div class="f-field"><label>Roll Number *</label><input class="f-in" id="s-roll"
+                                placeholder="e.g. CSA001" required></div>
+                        <div class="f-field">
+                            <label>Year</label>
+                            <select class="f-select" id="s-year">
+                                <option value="">Select year</option>
+                                <option>1st Year</option>
+                                <option>2nd Year</option>
+                                <option>3rd Year</option>
+                                <option>4th Year</option>
+                            </select>
+                        </div>
+                        <div class="f-field">
+                            <label>Gender</label>
+                            <select class="f-select" id="s-gender">
+                                <option value="">Select gender</option>
+                                <option>Male</option>
+                                <option>Female</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="photo-section">
+                        <label class="ps-label">Face Photo *</label>
+                        <div class="cap-tabs">
+                            <button type="button" class="cap-tab active" data-mode="webcam">Webcam</button>
+                            <button type="button" class="cap-tab" data-mode="upload">Upload file</button>
+                        </div>
+
+                        <div id="webcam-panel">
+                            <div class="cam-zone animate-scale" id="cam-zone">
+                                <div class="cz-icon" id="cam-ph">📷</div>
+                                <div class="cz-text" id="cam-txt">Click <strong>Start camera</strong> to capture a face
+                                    photo</div>
+                                <video id="webcam-feed" autoplay muted playsinline width="320" height="240"
+                                    style="display:none; border-radius:12px;"></video>
+                                <canvas id="captured-canvas" width="320" height="240"
+                                    style="display:none; border-radius:12px;"></canvas>
+                                <div class="cam-controls">
+                                    <button type="button" class="btn-s" id="start-cam">Start camera</button>
+                                    <button type="button" class="btn-p" id="capture-btn" style="display:none">Capture
+                                        photo</button>
+                                    <button type="button" class="btn-s" id="retake-btn"
+                                        style="display:none">Retake</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="upload-panel">
+                            <div class="upload-zone" id="upload-zone"
+                                onclick="document.getElementById('file-input').click()">
+                                <div style="font-size:2rem;opacity:.5">🖼</div>
+                                <div class="uz-text">Click to select a face photo</div>
+                                <div class="uz-hint">JPG, PNG — max 5 MB</div>
+                            </div>
+                            <img id="preview-img" alt="Preview">
+                            <input type="file" id="file-input" accept="image/*">
+                        </div>
+                    </div>
+
+                    <div id="form-msg" class="msg-bar"></div>
+
+                    <div class="modal-foot">
+                        <button type="button" class="mf-cancel" id="cancel-modal">Cancel</button>
+                        <button type="submit" class="mf-save" id="submit-btn">Save student</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = "/api";
+        let token = localStorage.getItem("teacher_token");
+        let currentUser = JSON.parse(localStorage.getItem("teacher_user") || "null");
+        let capturedBlob = null;
+        let stream = null;
+        let currentMode = "webcam";
+        let _allStudents = [];
+        let _allAtt = [];
+        const today = new Date().toISOString().split("T")[0];
+
+        const ah = () => ({ Authorization: `Bearer ${token}` });
+
+        if (token && currentUser && !currentUser.is_admin) showDashboard();
+
+        // ── LOGIN ──
+        document.getElementById("login-form").addEventListener("submit", async e => {
+            e.preventDefault();
+            const btn = document.getElementById("login-btn");
+            const err = document.getElementById("login-error");
+            err.textContent = "";
+            btn.disabled = true; btn.innerHTML = `<span class="spin"></span> Signing in…`;
+            const fd = new FormData();
+            fd.append("username", document.getElementById("t-email").value);
+            fd.append("password", document.getElementById("t-password").value);
+            try {
+                const res = await fetch(`${API}/auth/login`, { method: "POST", body: fd });
+                if (!res.ok) throw new Error("Invalid credentials");
+                const data = await res.json();
+                if (data.is_admin) throw new Error("Admin accounts must use the Admin Portal.");
+                token = data.access_token;
+                currentUser = { name: data.name, is_admin: false, class: null };
+                localStorage.setItem("teacher_token", token);
+                const pRes = await fetch(`${API}/teacher/profile`, { headers: ah() });
+                if (pRes.ok) { const p = await pRes.json(); currentUser.class = p.class_assigned; }
+                localStorage.setItem("teacher_user", JSON.stringify(currentUser));
+                showDashboard();
+            } catch (ex) {
+                err.textContent = ex.message;
+                btn.disabled = false; btn.innerHTML = "Sign in";
+            }
+        });
+
+        function showDashboard() {
+            document.getElementById("login-page").classList.remove("active");
+            document.getElementById("dashboard-page").classList.add("active");
+            const name = currentUser.name || "Teacher";
+            const cls = currentUser.class || "—";
+            document.getElementById("sb-avatar").textContent = name[0].toUpperCase();
+            document.getElementById("sb-name").textContent = name;
+            document.getElementById("sb-class").textContent = `Class ${cls}`;
+            document.getElementById("class-name-lbl").textContent = cls;
+            document.getElementById("af-date").value = today;
+            loadStudents();
+            loadAttendance();
+            updateCameraStatus();
+            setInterval(updateCameraStatus, 5000);
+        }
+
+        async function updateCameraStatus() {
+            try {
+                const res = await fetch(`${API}/admin/camera/status`, { headers: ah() });
+                const data = await res.json();
+                const pill = document.querySelector(".live-pill");
+                if (data.running) {
+                    pill.innerHTML = `<span class="l-dot"></span> System Live`;
+                    pill.style.color = "var(--green)";
+                    pill.style.borderColor = "rgba(34, 197, 94, 0.2)";
+                } else {
+                    pill.innerHTML = `<span class="l-dot" style="background:var(--text3); animation:none"></span> Offline`;
+                    pill.style.color = "var(--text3)";
+                    pill.style.borderColor = "rgba(161, 161, 170, 0.2)";
+                }
+            } catch (e) { }
+        }
+
+        document.getElementById("logout-btn").addEventListener("click", () => {
+            stopCamera();
+            localStorage.removeItem("teacher_token");
+            localStorage.removeItem("teacher_user");
+            token = null; currentUser = null;
+            document.getElementById("dashboard-page").classList.remove("active");
+            document.getElementById("login-page").classList.add("active");
+        });
+
+        // ── TABS ──
+        document.querySelectorAll(".nav-btn[data-tab]").forEach(btn => {
+            btn.addEventListener("click", async () => {
+                const tab = btn.dataset.tab;
+                const panels = document.querySelectorAll(".tab-panel");
+                const currentPanel = document.querySelector(".tab-panel:not([style*='display: none'])");
+
+                if (currentPanel) {
+                    currentPanel.style.opacity = "0";
+                    currentPanel.style.transform = "translateY(10px)";
+                    currentPanel.style.transition = "all 0.2s ease-out";
+                    await new Promise(r => setTimeout(r, 200));
+                }
+
+                document.querySelectorAll(".nav-btn[data-tab]").forEach(b => b.classList.remove("active"));
+                panels.forEach(p => p.style.display = "none");
+
+                btn.classList.add("active");
+                const panel = document.getElementById(`panel-${tab}`);
+                panel.style.display = "";
+                panel.style.opacity = "0";
+                panel.style.transform = "translateY(10px)";
+
+                // Trigger reflow
+                panel.offsetHeight;
+
+                panel.style.opacity = "1";
+                panel.style.transform = "translateY(0)";
+                panel.style.transition = "all 0.4s cubic-bezier(0.16, 1, 0.3, 1)";
+
+                document.getElementById("tb-title").textContent = btn.textContent.trim().replace(/^[◈≡]\s*/, "");
+            });
+        });
+
+        // ── STUDENTS ──
+        async function loadStudents() {
+            try {
+                const res = await fetch(`${API}/teacher/students`, { headers: ah() });
+                _allStudents = res.ok ? await res.json() : [];
+                document.getElementById("stat-total").textContent = _allStudents.length;
+                document.getElementById("stat-enrolled").textContent = _allStudents.filter(s => s.has_face).length;
+                filterStudents();
+            } catch { renderStudentTable([]); }
+        }
+
+        function filterStudents() {
+            const year = document.getElementById("sf-year")?.value || "";
+            const gender = document.getElementById("sf-gender")?.value || "";
+            const list = _allStudents.filter(s => {
+                if (year && s.year !== year) return false;
+                if (gender && s.gender !== gender) return false;
+                return true;
+            });
+            renderStudentTable(list);
+        }
+
+        function clearStudentFilters() {
+            ["sf-year", "sf-gender"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+            filterStudents();
+        }
+
+        function renderStudentTable(list) {
+            const tbody = document.getElementById("students-tbody");
+            if (!tbody) return;
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="6"><div class="empty"><div class="e-ico">👨‍🎓</div><p>No students found.</p></div></td></tr>`;
+                return;
+            }
+            tbody.innerHTML = list.map((s, idx) => {
+                const initial = s.name ? s.name[0].toUpperCase() : '?';
+                const photoHtml = s.has_face
+                    ? `<img src="${API}/teacher/students/${s.id}/photo?t=${Date.now()}" class="stu-ph" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'stu-init',textContent:'${initial}'}))">`
+                    : `<span class="stu-init">${initial}</span>`;
+
+                return `
+                <tr class="animate-slide" style="animation-delay: ${idx * 0.05}s; opacity: 0;">
+                  <td>${photoHtml}</td>
+                  <td><strong>${s.name}</strong></td>
+                  <td style="color:var(--text3);font-feature-settings:'tnum'">${s.roll_number}</td>
+                  <td>${s.year ? `<span class="badge bg-neutral">${s.year}</span>` : '<span style="color:var(--text3)">—</span>'}</td>
+                  <td>${s.gender ? `<span class="badge ${s.gender === 'Male' ? 'bg-blue' : s.gender === 'Female' ? 'bg-amber' : 'bg-neutral'}">${s.gender}</span>` : '<span style="color:var(--text3)">—</span>'}</td>
+                  <td><span class="badge ${s.has_face ? 'bg-green' : 'bg-amber'}">${s.has_face ? 'Enrolled' : 'No photo'}</span></td>
+                </tr>`;
+            }).join("");
+        }
+
+        // ── ATTENDANCE ──
+        async function loadAttendance() {
+            try {
+                const [attRes, dailyRes] = await Promise.all([
+                    fetch(`${API}/teacher/attendance`, { headers: ah() }),
+                    fetch(`${API}/attendance/report/daily`, { headers: ah() })
+                ]);
+                _allAtt = attRes.ok ? await attRes.json() : [];
+                const daily = dailyRes.ok ? await dailyRes.json() : { count: 0 };
+                const todayRecs = _allAtt.filter(r => r.date === today);
+                document.getElementById("stat-today").textContent = daily.count ?? 0;
+                document.getElementById("att-today").textContent = daily.count ?? 0;
+                document.getElementById("att-total").textContent = _allAtt.length;
+                document.getElementById("att-male").textContent = todayRecs.filter(r => r.gender === "Male").length;
+                document.getElementById("af-date").value = today;
+                filterAtt();
+            } catch { renderAttTable([]); }
+        }
+
+        function filterAtt() {
+            const date = document.getElementById("af-date")?.value || "";
+            const year = document.getElementById("af-year")?.value || "";
+            const gender = document.getElementById("af-gender")?.value || "";
+            const list = _allAtt.filter(r => {
+                if (date && r.date !== date) return false;
+                if (year && r.year !== year) return false;
+                if (gender && r.gender !== gender) return false;
+                return true;
+            });
+            renderAttTable(list);
+        }
+
+        function clearAttFilters() {
+            document.getElementById("af-date").value = today;
+            ["af-year", "af-gender"].forEach(id => { const e = document.getElementById(id); if (e) e.value = ""; });
+            filterAtt();
+        }
+
+        function renderAttTable(list) {
+            const tbody = document.getElementById("attendance-tbody");
+            if (!tbody) return;
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="e-ico">📋</div><p>No records match the filters.</p></div></td></tr>`;
+                return;
+            }
+            tbody.innerHTML = list.map((r, idx) => `
+    <tr class="animate-slide" style="animation-delay: ${idx * 0.05}s; opacity: 0;">
+      <td><strong>${r.student_name}</strong></td>
+      <td style="color:var(--text3)">${r.roll_number}</td>
+      <td>${r.year ? `<span class="badge bg-neutral">${r.year}</span>` : '<span style="color:var(--text3)">—</span>'}</td>
+      <td>${r.gender ? `<span class="badge ${r.gender === 'Male' ? 'bg-blue' : r.gender === 'Female' ? 'bg-amber' : 'bg-neutral'}">${r.gender}</span>` : '<span style="color:var(--text3)">—</span>'}</td>
+      <td style="font-feature-settings:'tnum'">${r.date}</td>
+      <td style="color:var(--text3);font-feature-settings:'tnum'">${r.time}</td>
+      <td><span class="badge bg-green">Present</span></td>
+    </tr>`).join("");
+        }
+
+        // ── MODAL ──
+        document.getElementById("open-add-modal").addEventListener("click", openModal);
+        document.getElementById("close-modal").addEventListener("click", closeModal);
+        document.getElementById("cancel-modal").addEventListener("click", closeModal);
+        document.getElementById("add-modal").addEventListener("click", e => { if (e.target === e.currentTarget) closeModal(); });
+
+        function openModal() {
+            document.getElementById("add-modal").classList.add("open");
+            document.getElementById("add-student-form").reset();
+            capturedBlob = null; clearMsg(); resetCam(); resetUpload(); switchMode("webcam");
+        }
+        function closeModal() { stopCamera(); document.getElementById("add-modal").classList.remove("open"); }
+
+        // Capture tabs
+        document.querySelectorAll(".cap-tab").forEach(t => t.addEventListener("click", () => {
+            document.querySelectorAll(".cap-tab").forEach(x => x.classList.remove("active"));
+            t.classList.add("active"); switchMode(t.dataset.mode);
+        }));
+
+        function switchMode(mode) {
+            currentMode = mode; capturedBlob = null;
+            stopCamera();
+            if (mode === "webcam") {
+                document.getElementById("webcam-panel").style.display = "";
+                document.getElementById("upload-panel").style.display = "none";
+                resetCam();
+            } else {
+                document.getElementById("webcam-panel").style.display = "none";
+                document.getElementById("upload-panel").style.display = "";
+                resetUpload();
+            }
+        }
+
+        // Webcam
+        document.getElementById("start-cam").addEventListener("click", async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240, facingMode: "user" } });
+                const v = document.getElementById("webcam-feed");
+                v.srcObject = stream; v.style.display = "block";
+                document.getElementById("cam-ph").style.display = "none";
+                document.getElementById("cam-txt").style.display = "none";
+                document.getElementById("start-cam").style.display = "none";
+                document.getElementById("capture-btn").style.display = "inline-block";
+            } catch { showMsg("Camera access denied. Please allow camera permissions.", "err"); }
+        });
+
+        document.getElementById("capture-btn").addEventListener("click", () => {
+            const v = document.getElementById("webcam-feed");
+            const canvas = document.getElementById("captured-canvas");
+            canvas.getContext("2d").drawImage(v, 0, 0, 320, 240);
+            canvas.style.display = "block"; v.style.display = "none";
+            stopCamera();
+            document.getElementById("capture-btn").style.display = "none";
+            document.getElementById("retake-btn").style.display = "inline-block";
+            canvas.toBlob(b => { capturedBlob = b; }, "image/jpeg", 0.92);
+        });
+
+        document.getElementById("retake-btn").addEventListener("click", () => {
+            capturedBlob = null;
+            document.getElementById("captured-canvas").style.display = "none";
+            document.getElementById("retake-btn").style.display = "none";
+            document.getElementById("cam-ph").style.display = "flex";
+            document.getElementById("cam-txt").style.display = "block";
+            document.getElementById("start-cam").style.display = "inline-block";
+            document.getElementById("start-cam").click();
+        });
+
+        function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+
+        function resetCam() {
+            document.getElementById("webcam-feed").style.display = "none";
+            document.getElementById("captured-canvas").style.display = "none";
+            document.getElementById("cam-ph").style.display = "flex";
+            document.getElementById("cam-txt").style.display = "block";
+            document.getElementById("start-cam").style.display = "inline-block";
+            document.getElementById("capture-btn").style.display = "none";
+            document.getElementById("retake-btn").style.display = "none";
+        }
+
+        // Upload
+        document.getElementById("file-input").addEventListener("change", e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (file.size > 5 * 1024 * 1024) { showMsg("File too large. Max 5MB.", "err"); return; }
+            capturedBlob = file;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                const img = document.getElementById("preview-img");
+                img.src = ev.target.result; img.style.display = "block";
+                document.getElementById("upload-zone").style.display = "none";
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function resetUpload() {
+            document.getElementById("preview-img").style.display = "none";
+            document.getElementById("upload-zone").style.display = "flex";
+            document.getElementById("file-input").value = "";
+        }
+
+        // Submit
+        document.getElementById("add-student-form").addEventListener("submit", async e => {
+            e.preventDefault();
+            clearMsg();
+            if (!capturedBlob) { showMsg("Please capture or upload a face photo.", "err"); return; }
+            const btn = document.getElementById("submit-btn");
+            btn.innerHTML = `<span class="spin"></span> Saving…`; btn.disabled = true;
+            try {
+                const fd = new FormData();
+                fd.append("name", document.getElementById("s-name").value.trim());
+                fd.append("roll_number", document.getElementById("s-roll").value.trim());
+                fd.append("year", document.getElementById("s-year").value);
+                fd.append("gender", document.getElementById("s-gender").value);
+                fd.append("image", capturedBlob, "face.jpg");
+                const res = await fetch(`${API}/teacher/students/upload`, { method: "POST", headers: ah(), body: fd });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "Failed to save student");
+                showMsg(`✓ ${data.name} enrolled successfully.`, "ok");
+                capturedBlob = null;
+                document.getElementById("add-student-form").reset();
+                resetCam(); resetUpload();
+                loadStudents();
+            } catch (ex) { showMsg(ex.message, "err"); }
+            finally { btn.innerHTML = "Save student"; btn.disabled = false; }
+        });
+
+        function showMsg(msg, type) {
+            const el = document.getElementById("form-msg");
+            el.textContent = msg; el.className = `msg-bar ${type}`;
+        }
+        function clearMsg() {
+            const el = document.getElementById("form-msg");
+            el.textContent = ""; el.className = "msg-bar";
+        }
+    </script>
+</body>
+
+</html>

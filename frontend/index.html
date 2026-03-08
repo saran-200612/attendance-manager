@@ -1,0 +1,2057 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin — AttendanceAI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
+        rel="stylesheet">
+    <style>
+        /* ══ DESIGN TOKENS ══════════════════════════════════════════════ */
+        :root {
+            --bg: #030303;
+            --surface: rgba(18, 18, 20, 0.7);
+            --surface-elevated: rgba(30, 30, 35, 0.8);
+            --surface2: #1c1c1f;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-h: rgba(255, 255, 255, 0.15);
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --accent-h: #818cf8;
+            --green: #10b981;
+            --red: #f43f5e;
+            --amber: #f59e0b;
+            --blue: #3b82f6;
+            --text1: #fdfdfd;
+            --text2: #a1a1aa;
+            --text3: #71717a;
+            --sidebar: 240px;
+            --header: 64px;
+            --radius: 10px;
+            --radius-lg: 16px;
+            --glass: blur(14px) saturate(180%);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html {
+            font-size: 14px;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, blinkmacsystemfont, 'Segoe UI', roboto, sans-serif;
+            background: var(--bg);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.05) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(59, 130, 246, 0.05) 0px, transparent 50%);
+            color: var(--text1);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        button {
+            font-family: inherit;
+            cursor: pointer;
+            border: none;
+            outline: none;
+            background: none;
+        }
+
+        input,
+        select {
+            font-family: inherit
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border2);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text3);
+        }
+
+        /* ── PAGE FLOW ── */
+        .page {
+            display: none
+        }
+
+        .page.active {
+            display: flex;
+            min-height: 100vh;
+            animation: fadeInBody 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            perspective: 2000px;
+        }
+
+        @keyframes fadeInBody {
+            from {
+                opacity: 0;
+                filter: blur(10px);
+                transform: translateZ(-100px) translateY(30px) rotateX(5deg);
+            }
+
+            to {
+                opacity: 1;
+                filter: blur(0);
+                transform: translateZ(0) translateY(0) rotateX(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px) translateZ(-30px) rotateX(-8deg);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) translateZ(0) rotateX(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(-40px) translateZ(-20px) rotateY(-15deg);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0) translateZ(0) rotateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.6);
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+
+            100% {
+                box-shadow: 0 0 0 12px rgba(99, 102, 241, 0);
+                transform: scale(1);
+            }
+        }
+
+        @keyframes activeNavGlow {
+            from {
+                box-shadow: 0 0 8px rgba(99, 102, 241, 0.4), inset 0 0 4px rgba(99, 102, 241, 0.2);
+                border-color: rgba(99, 102, 241, 0.3);
+            }
+
+            to {
+                box-shadow: 0 0 20px rgba(99, 102, 241, 0.8), inset 0 0 10px rgba(99, 102, 241, 0.5);
+                border-color: rgba(99, 102, 241, 0.6);
+            }
+        }
+
+        @keyframes cardHoverFloat {
+            0% {
+                transform: translateY(-6px) rotateX(2deg) rotateY(-1deg) translateZ(10px);
+            }
+
+            50% {
+                transform: translateY(-10px) rotateX(3deg) rotateY(-2deg) translateZ(20px);
+            }
+
+            100% {
+                transform: translateY(-6px) rotateX(2deg) rotateY(-1deg) translateZ(10px);
+            }
+        }
+
+        .animate-fade {
+            animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        .animate-slide {
+            animation: slideIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        .animate-zoom {
+            animation: zoomIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        @keyframes zoomIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .stagger-1 {
+            animation-delay: 0.1s;
+            opacity: 0;
+        }
+
+        .stagger-2 {
+            animation-delay: 0.18s;
+            opacity: 0;
+        }
+
+        .stagger-3 {
+            animation-delay: 0.26s;
+            opacity: 0;
+        }
+
+        .stagger-4 {
+            animation-delay: 0.34s;
+            opacity: 0;
+        }
+
+        .stagger-5 {
+            animation-delay: 0.42s;
+            opacity: 0;
+        }
+
+        /* ── INTERACTION REFINEMENTS ── */
+        .nav-item {
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .nav-item:hover {
+            background: rgba(99, 102, 241, 0.08);
+            transform: translateX(6px);
+            color: var(--accent-h);
+        }
+
+        /* 3D Stat Card Global Base Removed here, moved to main def */
+
+        .btn-sm,
+        .cam-btn,
+        .lw-btn,
+        .btn-primary,
+        .btn-secondary {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+
+        .btn-sm:active,
+        .cam-btn:active,
+        .lw-btn:active,
+        .btn-primary:active,
+        .btn-secondary:active {
+            transform: scale(0.94) translateY(2px) !important;
+        }
+
+        /* ── TABLE ROW ANIMATION ── */
+        .tbl tbody tr {
+            animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+            opacity: 0;
+        }
+
+        .tbl tbody tr:nth-child(1) {
+            animation-delay: 0.05s;
+        }
+
+        .tbl tbody tr:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .tbl tbody tr:nth-child(3) {
+            animation-delay: 0.15s;
+        }
+
+        .tbl tbody tr:nth-child(4) {
+            animation-delay: 0.2s;
+        }
+
+        .tbl tbody tr:nth-child(5) {
+            animation-delay: 0.25s;
+        }
+
+        /* ── CAMERA CONTROL ── */
+        .cam-ctrl {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 5px 8px;
+            background: var(--surface-elevated);
+            backdrop-filter: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            margin-right: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s;
+        }
+
+        .cam-ctrl:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .cam-status {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 4px 14px;
+            border-radius: 100px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .cam-status::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .cam-status.off {
+            background: rgba(244, 63, 94, 0.1);
+            color: var(--red);
+        }
+
+        .cam-status.on {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--green);
+            animation: statusPulse 2s infinite;
+        }
+
+        @keyframes statusPulse {
+            0% {
+                opacity: 0.6;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.6;
+            }
+        }
+
+        .cam-btn {
+            border: none;
+            background: var(--accent);
+            color: white;
+            padding: 7px 18px;
+            border-radius: 100px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 15px var(--accent-glow), inset 0 -2px 5px rgba(0, 0, 0, 0.2), inset 0 2px 5px rgba(255, 255, 255, 0.2);
+            transform-style: preserve-3d;
+        }
+
+        .cam-btn:hover {
+            transform: translateY(-4px) rotateX(10deg) translateZ(10px);
+            filter: brightness(1.15);
+            box-shadow: 0 10px 25px var(--accent-glow), inset 0 -2px 5px rgba(0, 0, 0, 0.2), inset 0 2px 5px rgba(255, 255, 255, 0.3);
+        }
+
+        .cam-btn:active {
+            transform: translateY(0);
+        }
+
+        .cam-btn.stop {
+            background: var(--red);
+            box-shadow: 0 4px 15px rgba(244, 63, 94, 0.3), inset 0 -2px 5px rgba(0, 0, 0, 0.2), inset 0 2px 5px rgba(255, 255, 255, 0.2);
+        }
+
+        /* ══ LOGIN ══════════════════════════════════════════════════════ */
+        #login-page {
+            align-items: center;
+            justify-content: center;
+            background: #020617;
+            perspective: 1200px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #login-page::before,
+        #login-page::after {
+            content: '';
+            position: absolute;
+            width: 70vw;
+            height: 70vh;
+            border-radius: 50%;
+            filter: blur(140px);
+            z-index: -1;
+            animation: orbFloat 15s infinite ease-in-out alternate;
+        }
+
+        #login-page::before {
+            background: rgba(99, 102, 241, 0.15);
+            top: -20%;
+            left: -10%;
+        }
+
+        #login-page::after {
+            background: rgba(16, 185, 129, 0.1);
+            bottom: -20%;
+            right: -10%;
+            animation-delay: -7s;
+            animation-direction: alternate-reverse;
+        }
+
+        @keyframes orbFloat {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            100% {
+                transform: translate(150px, 100px) scale(1.2);
+            }
+        }
+
+        .login-wrap {
+            width: 100%;
+            max-width: 400px;
+            padding: 56px 48px;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(24px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            transform-style: preserve-3d;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .animate-3d {
+            animation: entrance3D 1s cubic-bezier(0.16, 1, 0.3, 1) forwards, float3D 6s ease-in-out infinite alternate 1s;
+        }
+
+        @keyframes entrance3D {
+            from {
+                opacity: 0;
+                transform: translateY(60px) rotateX(15deg) scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) rotateX(0deg) scale(1);
+            }
+        }
+
+        @keyframes float3D {
+            0% {
+                transform: rotateX(2deg) rotateY(-2deg) translateY(0);
+            }
+
+            100% {
+                transform: rotateX(-2deg) rotateY(2deg) translateY(-10px);
+            }
+        }
+
+        .login-wrap>* {
+            transform: translateZ(40px);
+            transition: transform 0.3s;
+        }
+
+        .login-wrap:hover>* {
+            transform: translateZ(60px);
+        }
+
+        .lw-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius);
+            background: linear-gradient(135deg, var(--accent), var(--accent-h));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: #fff;
+            margin-bottom: 24px;
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .lw-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: -.03em;
+            margin-bottom: 8px;
+            background: linear-gradient(to bottom, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .lw-sub {
+            font-size: .88rem;
+            color: var(--text2);
+            margin-bottom: 36px;
+            line-height: 1.5;
+        }
+
+        .lw-label {
+            display: block;
+            font-size: .78rem;
+            font-weight: 600;
+            color: var(--text2);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .lw-field {
+            margin-bottom: 20px
+        }
+
+        .lw-input {
+            width: 100%;
+            padding: 11px 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text1);
+            font-size: .95rem;
+            outline: none;
+            transition: all .2s;
+        }
+
+        .lw-input:focus {
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.06);
+            box-shadow: 0 0 0 4px var(--accent-glow);
+        }
+
+        .lw-input::placeholder {
+            color: var(--text3)
+        }
+
+        .lw-btn {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            background: var(--accent);
+            border: none;
+            border-radius: var(--radius);
+            color: #fff;
+            font-size: .9rem;
+            font-weight: 600;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 6px 15px var(--accent-glow), inset 0 -3px 6px rgba(0, 0, 0, 0.2), inset 0 2px 5px rgba(255, 255, 255, 0.2);
+            transform-style: preserve-3d;
+        }
+
+        .lw-btn:hover {
+            transform: translateY(-4px) rotateX(5deg) translateZ(10px);
+            filter: brightness(1.15);
+            box-shadow: 0 12px 25px var(--accent-glow), inset 0 -3px 6px rgba(0, 0, 0, 0.1), inset 0 2px 5px rgba(255, 255, 255, 0.3);
+        }
+
+        .lw-btn:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .lw-err {
+            font-size: .83rem;
+            color: var(--red);
+            min-height: 20px;
+            margin-top: 14px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .lw-foot {
+            font-size: .85rem;
+            color: var(--text3);
+            text-align: center;
+            margin-top: 32px
+        }
+
+        .lw-foot a {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* ── DASHBOARD ══════════════════════════════════════════════════ */
+        #dashboard-page {
+            flex-direction: row;
+            background: var(--bg);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar);
+            min-height: 100vh;
+            background: rgba(10, 10, 12, 0.6);
+            backdrop-filter: var(--glass);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px;
+        }
+
+        .sb-top {
+            padding: 0 8px;
+            margin-bottom: 32px
+        }
+
+        .sb-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px;
+        }
+
+        .sb-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-h));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .85rem;
+            font-weight: 800;
+            color: #fff;
+            flex-shrink: 0;
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .sb-name {
+            font-size: .95rem;
+            font-weight: 700;
+            letter-spacing: -.02em;
+            color: var(--text1);
+        }
+
+        .sb-name small {
+            display: block;
+            font-size: .72rem;
+            color: var(--text3);
+            font-weight: 400;
+            letter-spacing: 0.02em;
+        }
+
+        .sb-label {
+            font-size: .68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .12em;
+            color: var(--text3);
+            padding: 0 12px;
+            margin: 28px 0 10px
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: var(--radius);
+            margin-bottom: 4px;
+            color: var(--text2);
+            font-size: .88rem;
+            font-weight: 500;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            transform-style: preserve-3d;
+        }
+
+        .nav-item:hover {
+            background: rgba(99, 102, 241, 0.08);
+            color: var(--text1);
+            transform: translateX(10px) translateZ(10px) rotateY(-5deg);
+        }
+
+        .nav-item.active {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--accent-h);
+            font-weight: 600;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            transform: translateX(5px) translateZ(5px);
+            animation: activeNavGlow 2s infinite alternate ease-in-out;
+        }
+
+        .nav-item.active::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 16px;
+            background: var(--accent);
+            border-radius: 0 4px 4px 0;
+        }
+
+        .ni {
+            font-size: 1.1rem;
+            width: 20px;
+            text-align: center;
+            flex-shrink: 0;
+            opacity: .8
+        }
+
+        .ni-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            margin-left: auto;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .nav-item.active .ni-dot {
+            opacity: 1;
+        }
+
+        .sb-bottom {
+            margin-top: auto;
+            padding-top: 24px;
+            border-top: 1px solid var(--border)
+        }
+
+        .sb-user {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: var(--radius);
+            background: rgba(255, 255, 255, 0.03);
+            margin-bottom: 12px;
+        }
+
+        .sb-av {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .85rem;
+            font-weight: 700;
+            color: #fff;
+            flex-shrink: 0
+        }
+
+        .sb-uname {
+            font-size: .88rem;
+            font-weight: 600;
+            line-height: 1.3
+        }
+
+        .sb-role {
+            font-size: .72rem;
+            color: var(--text3)
+        }
+
+        .btn-logout {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text2);
+            font-size: .83rem;
+            font-weight: 500;
+            transition: all .2s
+        }
+
+        .btn-logout:hover {
+            background: rgba(244, 63, 94, 0.05);
+            color: var(--red);
+            border-color: rgba(244, 63, 94, 0.2);
+        }
+
+        /* Main */
+        .main {
+            margin-left: var(--sidebar);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: var(--header);
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            background: rgba(3, 3, 3, 0.5);
+            backdrop-filter: var(--glass);
+            position: sticky;
+            top: 0;
+            z-index: 50
+        }
+
+        .tb-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: .83rem;
+            color: var(--text2)
+        }
+
+        .tb-breadcrumb strong {
+            color: var(--text1);
+            font-weight: 600
+        }
+
+        .tb-sep {
+            color: var(--text3)
+        }
+
+        .live-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: .75rem;
+            color: var(--green);
+            border: 1px solid rgba(34, 197, 94, .2);
+            background: rgba(34, 197, 94, .06);
+            border-radius: 20px;
+            padding: 4px 10px
+        }
+
+        .live-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: blink 2s infinite
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: .3
+            }
+        }
+
+        .content {
+            padding: 24px;
+            flex: 1;
+            max-width: 1300px;
+            width: 100%
+        }
+
+        /* ── STAT ROW ── */
+        .stat-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+            perspective: 1200px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            backdrop-filter: var(--glass);
+            border: 1px solid var(--border);
+            padding: 24px;
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .stat-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-12px) rotateX(10deg) rotateY(-8deg) scale3d(1.02, 1.02, 1.02);
+            box-shadow: -15px 30px 40px -15px rgba(0, 0, 0, 0.7), inset 0 1px 2px rgba(255, 255, 255, 0.2);
+            z-index: 10;
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, transparent 50%, rgba(255, 255, 255, 0.04) 100%);
+            border-radius: 0 0 0 100%;
+            transform: translateZ(20px);
+            transition: transform 0.5s;
+        }
+
+        .stat-card>* {
+            transform: translateZ(30px);
+            transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .stat-card:hover>* {
+            transform: translateZ(50px);
+        }
+
+        .sc-label {
+            font-size: .83rem;
+            color: var(--text2);
+            font-weight: 500
+        }
+
+        .sc-val {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--text1);
+            letter-spacing: -.04em;
+            line-height: 1
+        }
+
+        .sc-val.indigo {
+            color: var(--accent-h)
+        }
+
+        .sc-val.green {
+            color: var(--green)
+        }
+
+        .sc-val.amber {
+            color: var(--amber)
+        }
+
+        .sc-val.blue {
+            color: var(--blue)
+        }
+
+        .sc-sub {
+            font-size: .78rem;
+            color: var(--text3);
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        /* ── CARD ── */
+        .card {
+            background: var(--surface);
+            backdrop-filter: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            margin-bottom: 32px;
+            box-shadow: 0 8px 32px -12px rgba(0, 0, 0, 0.4);
+            transform-style: preserve-3d;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            perspective: 1500px;
+        }
+
+        .card:hover {
+            box-shadow: -15px 30px 60px -15px rgba(0, 0, 0, 0.8), 0 0 20px rgba(99, 102, 241, 0.15), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+            border-color: var(--accent);
+            animation: cardHoverFloat 4s infinite ease-in-out;
+            z-index: 10;
+        }
+
+        .card-top,
+        .card-body {
+            transform: translateZ(20px);
+            transition: transform 0.5s;
+        }
+
+        .card:hover .card-top,
+        .card:hover .card-body {
+            transform: translateZ(35px);
+        }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 24px 28px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .card-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -.02em
+        }
+
+        .card-sub {
+            font-size: .83rem;
+            color: var(--text3);
+            margin-top: 2px
+        }
+
+        .card-body {
+            padding: 0
+        }
+
+        /* ── FILTER BAR ── */
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 18px 28px;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .filter-label {
+            font-size: .78rem;
+            color: var(--text3);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            margin-right: 4px
+        }
+
+        .f-select,
+        .f-input {
+            padding: 8px 14px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text1);
+            font-size: .88rem;
+            outline: none;
+            cursor: pointer;
+            transition: all .2s;
+            min-width: 140px;
+        }
+
+        .f-select:focus,
+        .f-input:focus {
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.06);
+            box-shadow: 0 0 0 4px var(--accent-glow);
+        }
+
+        .btn-sm {
+            padding: 7px 16px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text1);
+            font-size: .85rem;
+            font-weight: 600;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+
+        .btn-sm:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-3px) rotateX(10deg) translateZ(5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.1);
+            border-color: var(--border-h);
+        }
+
+        .btn-sm.accent {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            box-shadow: 0 4px 12px var(--accent-glow), inset 0 -2px 4px rgba(0, 0, 0, 0.2), inset 0 1px 2px rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-sm.accent:hover {
+            filter: brightness(1.15);
+            box-shadow: 0 8px 20px var(--accent-glow), inset 0 -2px 4px rgba(0, 0, 0, 0.1), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+        }
+
+        .filter-count {
+            font-size: .8rem;
+            color: var(--text3);
+            margin-left: auto;
+            white-space: nowrap;
+            font-weight: 500
+        }
+
+        /* ── TABLE ── */
+        .tbl {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .92rem;
+        }
+
+        .tbl th {
+            padding: 16px 28px;
+            font-size: .78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: var(--text3);
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            white-space: nowrap;
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .tbl td {
+            padding: 16px 28px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text2);
+            vertical-align: middle;
+            transition: all 0.2s;
+        }
+
+        .tbl tbody tr:last-child td {
+            border-bottom: none
+        }
+
+        .tbl tbody tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text1);
+        }
+
+        /* ── BADGES ── */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 100px;
+            font-size: .72rem;
+            font-weight: 600;
+            white-space: nowrap;
+            letter-spacing: 0.02em;
+        }
+
+        .badge-green {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--green);
+            border: 1px solid rgba(16, 185, 129, 0.2)
+        }
+
+        .badge-indigo {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--accent-h);
+            border: 1px solid rgba(99, 102, 241, 0.2)
+        }
+
+        .badge-amber {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--amber);
+            border: 1px solid rgba(245, 158, 11, 0.2)
+        }
+
+        .badge-blue {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--blue);
+            border: 1px solid rgba(59, 130, 246, 0.2)
+        }
+
+        .badge-neutral {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text2);
+            border: 1px solid var(--border)
+        }
+
+        .badge-red {
+            background: rgba(239, 68, 68, .1);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, .18)
+        }
+
+        .badge-neutral {
+            background: var(--surface2);
+            color: var(--text2);
+            border: 1px solid var(--border)
+        }
+
+        /* ── STUDENT AVATARS ── */
+        .stu-av {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 1px solid var(--border);
+            display: block;
+        }
+
+        .stu-initials {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--accent-glow);
+            color: var(--accent-h);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border: 1px solid var(--accent);
+            text-transform: uppercase;
+        }
+
+        /* ── INLINE FORM ── */
+        .inline-form {
+            margin: 0;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(99, 102, 241, .04)
+        }
+
+        .if-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px
+        }
+
+        .if-field label {
+            display: block;
+            font-size: .75rem;
+            font-weight: 500;
+            color: var(--text2);
+            margin-bottom: 5px
+        }
+
+        .if-input {
+            width: 100%;
+            padding: 8px 10px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text1);
+            font-size: .83rem;
+            outline: none;
+            transition: border .15s;
+        }
+
+        .if-input:focus {
+            border-color: var(--accent)
+        }
+
+        .if-input::placeholder {
+            color: var(--text3)
+        }
+
+        .if-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center
+        }
+
+        .if-msg {
+            font-size: .78rem;
+            min-height: 16px;
+            margin-top: 8px
+        }
+
+        .if-msg.ok {
+            color: var(--green)
+        }
+
+        .if-msg.err {
+            color: var(--red)
+        }
+
+        /* ── BUTTONS ── */
+        .btn-primary {
+            padding: 7px 16px;
+            border-radius: var(--radius);
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-size: .8rem;
+            font-weight: 600;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 12px var(--accent-glow), inset 0 -2px 4px rgba(0, 0, 0, 0.2), inset 0 2px 4px rgba(255, 255, 255, 0.2);
+            transform-style: preserve-3d;
+        }
+
+        .btn-primary:hover {
+            opacity: 1;
+            transform: translateY(-3px) rotateX(10deg) translateZ(10px);
+            filter: brightness(1.15);
+            box-shadow: 0 8px 20px var(--accent-glow), inset 0 -2px 4px rgba(0, 0, 0, 0.1), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .btn-secondary {
+            padding: 7px 14px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text2);
+            font-size: .8rem;
+            font-weight: 500;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+
+        .btn-secondary:hover {
+            background: var(--surface);
+            color: var(--text1);
+            transform: translateY(-3px) rotateX(10deg) translateZ(5px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.1);
+            border-color: var(--border-h);
+        }
+
+        /* ── AVATAR ── */
+        .stu-av {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            object-fit: cover;
+            border: 1px solid var(--border)
+        }
+
+        .stu-initials {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            background: rgba(99, 102, 241, .15);
+            border: 1px solid rgba(99, 102, 241, .2);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .72rem;
+            font-weight: 700;
+            color: var(--accent-h)
+        }
+
+        /* ── SPINNER ── */
+        .spin {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, .2);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: rot .6s linear infinite;
+            vertical-align: middle;
+            margin-right: 6px
+        }
+
+        @keyframes rot {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        /* ── EMPTY ── */
+        .empty {
+            padding: 48px 20px;
+            text-align: center;
+            color: var(--text3)
+        }
+
+        .empty-ico {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            opacity: .5
+        }
+
+        .empty p {
+            font-size: .83rem
+        }
+
+        /* ── MSG BOXES ── */
+        .msg-box {
+            padding: 8px 12px;
+            border-radius: var(--radius);
+            font-size: .78rem;
+            min-height: 0
+        }
+
+        .msg-box.ok {
+            background: rgba(34, 197, 94, .08);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, .15)
+        }
+
+        .msg-box.err {
+            background: rgba(239, 68, 68, .08);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, .15)
+        }
+
+        /* ── ATTENDANCE DATE HEADER ── */
+        .att-date-block {
+            padding: 10px 20px;
+            background: rgba(99, 102, 241, .04);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .att-date-text {
+            font-size: .78rem;
+            font-weight: 600;
+            color: var(--accent-h)
+        }
+
+        .att-date-count {
+            font-size: .75rem;
+            color: var(--text3)
+        }
+
+        @media(max-width:768px) {
+            .sidebar {
+                display: none
+            }
+
+            .main {
+                margin-left: 0
+            }
+
+            .if-grid {
+                grid-template-columns: 1fr
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ══ LOGIN ══════════════════════════════════════════════ -->
+    <div id="login-page" class="page active">
+        <div class="login-wrap animate-3d" id="login-box">
+            <div class="lw-logo">AG</div>
+            <h1 class="lw-title">Admin Portal</h1>
+            <p class="lw-sub">Sign in to manage attendance, teachers and students.</p>
+
+            <form id="login-form">
+                <div class="lw-field">
+                    <label class="lw-label" for="email">Email</label>
+                    <input class="lw-input" type="email" id="email" placeholder="admin@college.com" required
+                        autocomplete="email">
+                </div>
+                <div class="lw-field">
+                    <label class="lw-label" for="password">Password</label>
+                    <input class="lw-input" type="password" id="password" placeholder="••••••••" required>
+                </div>
+                <button class="lw-btn" type="submit" id="login-btn">Sign in</button>
+                <p class="lw-err" id="login-error"></p>
+            </form>
+
+            <p class="lw-foot">Teacher? <a href="teacher.html">Go to Teacher Portal →</a></p>
+        </div>
+    </div>
+
+    <!-- ══ DASHBOARD ══════════════════════════════════════════ -->
+    <div id="dashboard-page" class="page">
+
+        <aside class="sidebar">
+            <div class="sb-top">
+                <div class="sb-brand">
+                    <div class="sb-icon">AG</div>
+                    <div class="sb-name">AttendanceAI <small>Admin</small></div>
+                </div>
+            </div>
+
+            <div class="sb-label">Navigation</div>
+            <button class="nav-item active" data-view="overview">
+                <span class="ni">▦</span> Overview <span class="ni-dot"></span>
+            </button>
+            <button class="nav-item" data-view="attendance">
+                <span class="ni">≡</span> Attendance <span class="ni-dot"></span>
+            </button>
+            <button class="nav-item" data-view="teachers">
+                <span class="ni">◉</span> Teachers <span class="ni-dot"></span>
+            </button>
+            <button class="nav-item" data-view="students">
+                <span class="ni">◈</span> Students <span class="ni-dot"></span>
+            </button>
+
+            <div class="sb-label">System</div>
+            <button class="nav-item" data-view="settings">
+                <span class="ni">⚙</span> Settings <span class="ni-dot"></span>
+            </button>
+
+            <div class="sb-bottom">
+                <div class="sb-user">
+                    <div class="sb-av" id="sb-avatar">A</div>
+                    <div>
+                        <div class="sb-uname" id="sb-name">Admin</div>
+                        <div class="sb-role">Administrator</div>
+                    </div>
+                </div>
+                <button class="btn-logout" id="logout-btn">Sign out</button>
+            </div>
+        </aside>
+
+        <div class="main">
+            <div class="topbar">
+                <div class="tb-breadcrumb">
+                    <span>AttendanceAI</span>
+                    <span class="tb-sep">/</span>
+                    <strong id="view-title">Overview</strong>
+                </div>
+                <div style="display:flex; align-items:center;">
+                    <div id="cam-control-wrap" class="cam-ctrl">
+                        <span id="cam-status" class="cam-status off">Camera Off</span>
+                        <button id="cam-toggle-btn" class="cam-btn" onclick="toggleCamera()">Launch Camera</button>
+                    </div>
+                    <div class="live-pill"><span class="live-dot"></span> System Live</div>
+                </div>
+            </div>
+
+            <div class="content" id="view-container"></div>
+        </div>
+    </div>
+
+    <script>
+        const API = "/api";
+        let TOKEN = localStorage.getItem("admin_token");
+        let USER = JSON.parse(localStorage.getItem("admin_user") || "null");
+
+        const ah = () => ({ "Authorization": `Bearer ${TOKEN}`, "Content-Type": "application/json" });
+
+        function setMsg(id, text, type) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = text;
+            el.className = `if-msg ${type}`;
+        }
+
+        function spin(id, on) {
+            const b = document.getElementById(id);
+            if (!b) return;
+            b.disabled = on;
+            if (on) { b._t = b.innerHTML; b.innerHTML = `<span class="spin"></span> Saving…`; }
+            else b.innerHTML = b._t || "Save";
+        }
+
+        // ── AUTH ──
+        if (TOKEN && USER) showDashboard();
+
+        document.getElementById("login-form").addEventListener("submit", async e => {
+            e.preventDefault();
+            const btn = document.getElementById("login-btn");
+            const err = document.getElementById("login-error");
+            err.textContent = "";
+            btn.disabled = true; btn.innerHTML = `<span class="spin"></span> Signing in…`;
+            const fd = new FormData();
+            fd.append("username", document.getElementById("email").value);
+            fd.append("password", document.getElementById("password").value);
+            try {
+                const res = await fetch(`${API}/auth/login`, { method: "POST", body: fd });
+                if (!res.ok) throw new Error("Invalid credentials");
+                const data = await res.json();
+                if (!data.is_admin) throw new Error("This portal is for admins only.");
+                TOKEN = data.access_token;
+                USER = { name: data.name };
+                localStorage.setItem("admin_token", TOKEN);
+                localStorage.setItem("admin_user", JSON.stringify(USER));
+                showDashboard();
+            } catch (ex) {
+                err.textContent = ex.message;
+                btn.disabled = false; btn.innerHTML = "Sign in";
+            }
+        });
+
+        function showDashboard() {
+            document.getElementById("login-page").classList.remove("active");
+            document.getElementById("dashboard-page").classList.add("active");
+            const name = USER.name || "Admin";
+            document.getElementById("sb-name").textContent = name;
+            document.getElementById("sb-avatar").textContent = name[0].toUpperCase();
+            loadView("overview");
+        }
+
+        document.getElementById("logout-btn").addEventListener("click", () => {
+            localStorage.removeItem("admin_token");
+            localStorage.removeItem("admin_user");
+            TOKEN = null; USER = null;
+            document.getElementById("dashboard-page").classList.remove("active");
+            document.getElementById("login-page").classList.add("active");
+        });
+
+        // ── NAV ──
+        document.querySelectorAll(".nav-item[data-view]").forEach(b =>
+            b.addEventListener("click", () => loadView(b.dataset.view))
+        );
+        async function loadView(view) {
+            const vc = document.getElementById("view-container");
+            vc.style.opacity = "0";
+            vc.style.transform = "translateY(10px)";
+
+            await new Promise(r => setTimeout(r, 150));
+
+            document.querySelectorAll(".nav-item[data-view]").forEach(b => b.classList.remove("active"));
+            const a = document.querySelector(`.nav-item[data-view="${view}"]`);
+            if (a) a.classList.add("active");
+            const titles = { overview: "Overview", attendance: "Attendance", teachers: "Teachers", students: "Students", settings: "Settings" };
+            document.getElementById("view-title").textContent = titles[view] || view;
+
+            vc.innerHTML = `<div class="empty"><span class="spin" style="width:18px;height:18px;border-width:2px"></span></div>`;
+            await ({ overview: renderOverview, attendance: renderAttendance, teachers: renderTeachers, students: renderStudents, settings: renderSettings })[view]?.();
+
+            vc.style.opacity = "1";
+            vc.style.transform = "translateY(0)";
+            vc.style.transition = "all 0.4s cubic-bezier(0.4, 0, 0.2, 1)";
+
+            updateCameraStatus();
+        }
+
+        // ── CAMERA CONTROL ──
+        async function updateCameraStatus() {
+            try {
+                const res = await fetch(`${API}/admin/camera/status`, { headers: ah() });
+                const data = await res.json();
+                const statusEl = document.getElementById("cam-status");
+                const btnEl = document.getElementById("cam-toggle-btn");
+                if (data.running) {
+                    statusEl.textContent = "Camera On";
+                    statusEl.className = "cam-status on";
+                    btnEl.textContent = "Stop System";
+                    btnEl.className = "cam-btn stop";
+                } else {
+                    statusEl.textContent = "Camera Off";
+                    statusEl.className = "cam-status off";
+                    btnEl.textContent = "Launch Camera";
+                    btnEl.className = "cam-btn";
+                }
+            } catch (e) { console.error("Status check failed", e); }
+        }
+
+        async function toggleCamera() {
+            const btn = document.getElementById("cam-toggle-btn");
+            const isRunning = btn.classList.contains("stop");
+            const endpoint = isRunning ? "stop" : "start";
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spin"></span> ${isRunning ? 'Stopping...' : 'Launching...'}`;
+
+            try {
+                const res = await fetch(`${API}/admin/camera/${endpoint}`, { method: "POST", headers: ah() });
+                const data = await res.json();
+                if (data.status === "error") alert(data.message);
+                updateCameraStatus();
+            } catch (e) {
+                alert("Action failed: " + e.message);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        setInterval(updateCameraStatus, 5000);
+
+        // ══ OVERVIEW ══════════════════════════════════════════════
+        async function renderOverview() {
+            const vc = document.getElementById("view-container");
+            try {
+                const [dR, sR, tR] = await Promise.all([
+                    fetch(`${API}/attendance/report/daily`, { headers: ah() }),
+                    fetch(`${API}/teacher/students`, { headers: ah() }),
+                    fetch(`${API}/admin/teachers`, { headers: ah() })
+                ]);
+                const daily = dR.ok ? await dR.json() : { count: 0 };
+                const students = sR.ok ? await sR.json() : [];
+                const teachers = tR.ok ? await tR.json() : [];
+                const enrolled = students.filter(s => s.has_face).length;
+                const today = new Date().toLocaleDateString("en-IN", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+
+                vc.innerHTML = `
+    <div style="margin-bottom:20px">
+      <h2 style="font-size:1.05rem;font-weight:600;letter-spacing:-.01em">Good morning</h2>
+      <p style="font-size:.8rem;color:var(--text3);margin-top:2px">${today}</p>
+    </div>
+    <div class="stat-row">
+      <div class="stat-card animate-zoom stagger-1"><div class="sc-label">Today's Attendance</div><div class="sc-val indigo">${daily.count ?? 0}</div><div class="sc-sub">students marked present</div></div>
+      <div class="stat-card animate-zoom stagger-2"><div class="sc-label">Total Students</div><div class="sc-val green">${students.length}</div><div class="sc-sub">${enrolled} face-enrolled</div></div>
+      <div class="stat-card animate-zoom stagger-3"><div class="sc-label">Total Teachers</div><div class="sc-val blue">${teachers.length}</div><div class="sc-sub">class teachers registered</div></div>
+      <div class="stat-card animate-zoom stagger-4"><div class="sc-label">Enrollment Rate</div><div class="sc-val amber">${students.length ? Math.round(enrolled / students.length * 100) : 0}%</div><div class="sc-sub">face photos uploaded</div></div>
+    </div>
+    <div class="card animate-fade stagger-5">
+      <div class="card-top">
+        <div><div class="card-title">Registered Teachers</div><div class="card-sub">All teacher accounts</div></div>
+        <button class="btn-sm accent" onclick="loadView('teachers')">Manage teachers</button>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Name</th><th>Email</th><th>Class</th><th>Role</th></tr></thead>
+        <tbody>${teachers.length ? teachers.map(t => `
+          <tr>
+            <td><strong>${t.name}</strong></td>
+            <td style="color:var(--text2)">${t.email}</td>
+            <td><span class="badge badge-blue">${t.class_assigned}</span></td>
+            <td><span class="badge ${t.is_admin ? 'badge-indigo' : 'badge-neutral'}">${t.is_admin ? 'Admin' : 'Teacher'}</span></td>
+          </tr>`).join("") : '<tr><td colspan="4"><div class="empty"><p>No teachers found.</p></div></td></tr>'}
+        </tbody>
+      </table>
+    </div>`;
+            } catch (e) {
+                document.getElementById("view-container").innerHTML = `<div class="empty"><p style="color:var(--red)">Failed to load. Is the backend running?</p></div>`;
+            }
+        }
+
+        // ══ ATTENDANCE with FILTERS ════════════════════════════════
+        let _attAll = [];
+        let _attFiltered = [];
+
+        async function renderAttendance() {
+            const vc = document.getElementById("view-container");
+            const today = new Date().toISOString().split("T")[0];
+
+            vc.innerHTML = `
+  <div class="stat-row" id="att-stats">
+    <div class="stat-card"><div class="sc-label">Showing Records</div><div class="sc-val indigo" id="att-count-disp">—</div><div class="sc-sub">after active filters</div></div>
+    <div class="stat-card"><div class="sc-label">Today Total</div><div class="sc-val green" id="att-today">—</div><div class="sc-sub">present today across all classes</div></div>
+    <div class="stat-card"><div class="sc-label">Male</div><div class="sc-val blue" id="att-male">—</div><div class="sc-sub">male students present</div></div>
+    <div class="stat-card"><div class="sc-label">Female</div><div class="sc-val amber" id="att-female">—</div><div class="sc-sub">female students present</div></div>
+  </div>
+  <div class="card">
+    <div class="card-top">
+      <div><div class="card-title">Attendance Log</div><div class="card-sub">Filter by date, class, year, or gender to drill down</div></div>
+      <button class="btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+    </div>
+    <div class="filter-bar">
+      <span class="filter-label">Filters:</span>
+      <input class="f-input" type="date" id="f-date" value="${today}" title="Date">
+      <select class="f-select" id="f-class"><option value="">All Classes</option></select>
+      <select class="f-select" id="f-year">
+        <option value="">All Years</option>
+        <option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option>
+      </select>
+      <select class="f-select" id="f-gender">
+        <option value="">All Genders</option>
+        <option>Male</option><option>Female</option><option>Other</option>
+      </select>
+      <button class="btn-sm accent" onclick="applyFilters()">Apply</button>
+      <button class="btn-sm" onclick="clearFilters()">Clear</button>
+      <span class="filter-count" id="filter-count-label"></span>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>Student</th><th>Roll No.</th><th>Class</th><th>Year</th><th>Gender</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+      <tbody id="att-tbody"><tr><td colspan="8"><div class="empty"><span class="spin" style="width:16px;height:16px;border-width:2px"></span></div></td></tr></tbody>
+    </table>
+  </div>`;
+
+            try {
+                const [attRes, dailyRes] = await Promise.all([
+                    fetch(`${API}/teacher/attendance`, { headers: ah() }),
+                    fetch(`${API}/attendance/report/daily`, { headers: ah() })
+                ]);
+                _attAll = attRes.ok ? await attRes.json() : [];
+                const daily = dailyRes.ok ? await dailyRes.json() : { count: 0 };
+
+                // Populate class filter
+                const classes = [...new Set(_attAll.map(r => r.class_name).filter(Boolean))].sort();
+                const sel = document.getElementById("f-class");
+                classes.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o); });
+
+                // Summary stats from full set
+                const todayRecs = _attAll.filter(r => r.date === today);
+                document.getElementById("att-today").textContent = todayRecs.length;
+                document.getElementById("att-male").textContent = todayRecs.filter(r => r.gender === "Male").length;
+                document.getElementById("att-female").textContent = todayRecs.filter(r => r.gender === "Female").length;
+
+                // Default: show today
+                document.getElementById("f-date").value = today;
+                applyFilters();
+            } catch (e) {
+                document.getElementById("att-tbody").innerHTML = `<tr><td colspan="8"><div class="empty"><p style="color:var(--red)">Failed to load attendance.</p></div></td></tr>`;
+            }
+        }
+
+        function applyFilters() {
+            const date = document.getElementById("f-date")?.value || "";
+            const cls = document.getElementById("f-class")?.value || "";
+            const year = document.getElementById("f-year")?.value || "";
+            const gender = document.getElementById("f-gender")?.value || "";
+
+            _attFiltered = _attAll.filter(r => {
+                if (date && r.date !== date) return false;
+                if (cls && r.class_name !== cls) return false;
+                if (year && r.year !== year) return false;
+                if (gender && r.gender !== gender) return false;
+                return true;
+            });
+
+            renderAttTable(_attFiltered);
+
+            // Update stats for filtered set
+            const today = new Date().toISOString().split("T")[0];
+            const todayF = _attFiltered.filter(r => r.date === today);
+            document.getElementById("att-count-disp").textContent = _attFiltered.length;
+            document.getElementById("att-male").textContent = _attFiltered.filter(r => r.gender === "Male").length;
+            document.getElementById("att-female").textContent = _attFiltered.filter(r => r.gender === "Female").length;
+
+            const parts = [];
+            if (date) parts.push(date);
+            if (cls) parts.push(cls);
+            if (year) parts.push(year);
+            if (gender) parts.push(gender);
+            const lbl = document.getElementById("filter-count-label");
+            if (lbl) lbl.textContent = _attFiltered.length
+                ? `${_attFiltered.length} record${_attFiltered.length !== 1 ? "s" : ""}${parts.length ? " · " + parts.join(", ") : ""}`
+                : "No records match";
+        }
+
+        function clearFilters() {
+            const today = new Date().toISOString().split("T")[0];
+            ["f-class", "f-year", "f-gender"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+            const d = document.getElementById("f-date");
+            if (d) d.value = today;
+            applyFilters();
+        }
+
+        function renderAttTable(records) {
+            const tbody = document.getElementById("att-tbody");
+            if (!tbody) return;
+            if (!records.length) {
+                tbody.innerHTML = `<tr><td colspan="8"><div class="empty"><div class="empty-ico">📋</div><p>No records match the selected filters.</p></div></td></tr>`;
+                return;
+            }
+            tbody.innerHTML = records.map((r, idx) => `
+    <tr class="animate-slide" style="animation-delay: ${idx * 0.05}s; opacity: 0;">
+      <td><strong>${r.student_name}</strong></td>
+      <td style="color:var(--text3);font-feature-settings:'tnum'">${r.roll_number}</td>
+      <td><span class="badge badge-blue">${r.class_name || "—"}</span></td>
+      <td>${r.year ? `<span class="badge badge-neutral">${r.year}</span>` : '<span style="color:var(--text3)">—</span>'}</td>
+      <td>${r.gender ? `<span class="badge ${r.gender === 'Male' ? 'badge-blue' : r.gender === 'Female' ? 'badge-amber' : 'badge-neutral'}">${r.gender}</span>` : '<span style="color:var(--text3)">—</span>'}</td>
+      <td style="font-feature-settings:'tnum'">${r.date}</td>
+      <td style="color:var(--text3);font-feature-settings:'tnum'">${r.time}</td>
+      <td><span class="badge badge-green">Present</span></td>
+    </tr>`).join("");
+        }
+
+        function exportCSV() {
+            const rows = [["Student", "Roll No.", "Class", "Year", "Gender", "Date", "Time", "Status"]];
+            (_attFiltered.length ? _attFiltered : _attAll).forEach(r =>
+                rows.push([r.student_name, r.roll_number, r.class_name || "", r.year || "", r.gender || "", r.date, r.time, r.status])
+            );
+            const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+            const blob = new Blob([csv], { type: "text/csv" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a"); a.href = url;
+            a.download = `attendance_${new Date().toISOString().split("T")[0]}.csv`;
+            a.click(); URL.revokeObjectURL(url);
+        }
+
+        // ══ TEACHERS ══════════════════════════════════════════════
+        async function renderTeachers() {
+            const vc = document.getElementById("view-container");
+            vc.innerHTML = `
+  <div class="card">
+    <div class="card-top">
+      <div><div class="card-title">Class Teachers</div><div class="card-sub">Manage teacher accounts and class assignments</div></div>
+      <button class="btn-primary" id="btn-add-teacher">Add teacher</button>
+    </div>
+    <div id="add-teacher-area"></div>
+    <table class="tbl">
+      <thead><tr><th>Name</th><th>Email</th><th>Class</th><th>Role</th></tr></thead>
+      <tbody id="teachers-tbody"><tr><td colspan="4"><div class="empty"><span class="spin" style="width:16px;height:16px;border-width:2px"></span></div></td></tr></tbody>
+    </table>
+  </div>`;
+            document.getElementById("btn-add-teacher").onclick = showAddTeacher;
+            await loadTeachers();
+        }
+
+        async function loadTeachers() {
+            const tbody = document.getElementById("teachers-tbody");
+            if (!tbody) return;
+            try {
+                const res = await fetch(`${API}/admin/teachers`, { headers: ah() });
+                if (!res.ok) throw new Error("Unauthorized");
+                const list = await res.json();
+                if (!list.length) { tbody.innerHTML = `<tr><td colspan="4"><div class="empty"><div class="empty-ico">👨‍🏫</div><p>No teachers yet.</p></div></td></tr>`; return; }
+                tbody.innerHTML = list.map((t, idx) => `
+      <tr class="animate-slide" style="animation-delay: ${idx * 0.05}s; opacity: 0;">
+<td><strong>${t.name}</strong></td>
+<td style="color:var(--text2)">${t.email}</td>
+<td><span class="badge badge-blue">${t.class_assigned}</span></td>
+<td><span class="badge ${t.is_admin ? 'badge-indigo' : 'badge-neutral'}">${t.is_admin ? 'Admin' : 'Teacher'}</span></td>
+      </tr>`).join("");
+            } catch (e) {
+                if (tbody) tbody.innerHTML = `<tr><td colspan="4"><div class="empty"><p style="color:var(--red)">${e.message}</p></div></td></tr>`;
+            }
+        }
+
+        function showAddTeacher() {
+            const area = document.getElementById("add-teacher-area");
+            if (!area) return;
+            area.innerHTML = `
+  <div class="inline-form">
+    <div class="if-grid">
+      <div class="if-field"><label>Full Name *</label><input class="if-input" id="tf-name" placeholder="Dr. Priya Sharma"></div>
+      <div class="if-field"><label>Email *</label><input class="if-input" id="tf-email" type="email" placeholder="teacher@college.com"></div>
+      <div class="if-field"><label>Password *</label><input class="if-input" id="tf-pass" type="password" placeholder="Min. 6 characters"></div>
+      <div class="if-field"><label>Class Assigned *</label><input class="if-input" id="tf-class" placeholder="e.g. CSA, MCA-B"></div>
+    </div>
+    <div class="if-msg" id="tf-msg"></div>
+    <div class="if-actions">
+      <button class="btn-secondary" onclick="document.getElementById('add-teacher-area').innerHTML=''">Cancel</button>
+      <button class="btn-primary" id="tf-save-btn" onclick="submitTeacher()">Save teacher</button>
+    </div>
+  </div>`;
+        }
+
+        async function submitTeacher() {
+            const name = document.getElementById("tf-name")?.value.trim();
+            const email = document.getElementById("tf-email")?.value.trim();
+            const password = document.getElementById("tf-pass")?.value;
+            const class_assigned = document.getElementById("tf-class")?.value.trim();
+            if (!name || !email || !password || !class_assigned) { setMsg("tf-msg", "All fields are required.", "err"); return; }
+            if (password.length < 6) { setMsg("tf-msg", "Password must be at least 6 characters.", "err"); return; }
+            spin("tf-save-btn", true);
+            try {
+                const res = await fetch(`${API}/admin/teachers`, { method: "POST", headers: ah(), body: JSON.stringify({ name, email, password, class_assigned }) });
+                const d = await res.json();
+                if (!res.ok) throw new Error(d.detail || "Failed");
+                setMsg("tf-msg", `✓ Teacher "${d.name}" created.`, "ok");
+                await loadTeachers();
+                ["tf-name", "tf-email", "tf-pass", "tf-class"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+            } catch (e) { setMsg("tf-msg", e.message, "err"); }
+            finally { spin("tf-save-btn", false); }
+        }
+
+        // ══ STUDENTS ══════════════════════════════════════════════
+        async function renderStudents() {
+            const vc = document.getElementById("view-container");
+            vc.innerHTML = `
+  <div class="card">
+    <div class="card-top">
+      <div><div class="card-title">Enrolled Students</div><div class="card-sub">All students across all classes</div></div>
+    </div>
+    <div class="filter-bar">
+      <span class="filter-label">Filter:</span>
+      <select class="f-select" id="sf-class"><option value="">All Classes</option></select>
+      <select class="f-select" id="sf-year"><option value="">All Years</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option></select>
+      <select class="f-select" id="sf-gender"><option value="">All Genders</option><option>Male</option><option>Female</option><option>Other</option></select>
+      <button class="btn-sm accent" onclick="filterStudents()">Apply</button>
+    </div>
+    <table class="tbl">
+      <thead><tr><th></th><th>Name</th><th>Roll No.</th><th>Class</th><th>Year</th><th>Gender</th><th>Photo</th></tr></thead>
+      <tbody id="students-tbody"></tbody>
+    </table>
+  </div>`;
+            try {
+                const res = await fetch(`${API}/teacher/students`, { headers: ah() });
+                if (!res.ok) throw new Error("Failed to load students");
+                window._allStudents = await res.json();
+                const classes = [...new Set(window._allStudents.map(s => s.class_name).filter(Boolean))].sort();
+                const sel = document.getElementById("sf-class");
+                classes.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o); });
+                filterStudents();
+            } catch (e) {
+                const tb = document.getElementById("students-tbody");
+                if (tb) tb.innerHTML = `<tr><td colspan="7"><div class="empty"><p style="color:var(--red)">${e.message}</p></div></td></tr>`;
+            }
+        }
+
+        function filterStudents() {
+            const cls = document.getElementById("sf-class")?.value || "";
+            const year = document.getElementById("sf-year")?.value || "";
+            const gender = document.getElementById("sf-gender")?.value || "";
+            const list = (window._allStudents || []).filter(s => {
+                if (cls && s.class_name !== cls) return false;
+                if (year && s.year !== year) return false;
+                if (gender && s.gender !== gender) return false;
+                return true;
+            });
+            const tbody = document.getElementById("students-tbody");
+            if (!tbody) return;
+            if (!list.length) { tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="empty-ico">👨‍🎓</div><p>No students match.</p></div></td></tr>`; return; }
+            tbody.innerHTML = list.map((s, idx) => {
+                const initial = s.name ? s.name[0].toUpperCase() : '?';
+                const photoHtml = s.has_face
+                    ? `<img src="${API}/teacher/students/${s.id}/photo?t=${Date.now()}" class="stu-av" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'stu-initials',textContent:'${initial}'}))">`
+                    : `<span class="stu-initials">${initial}</span>`;
+
+                return `
+    <tr class="animate-slide" style="animation-delay: ${idx * 0.05}s; opacity: 0;">
+      <td>${photoHtml}</td>
+      <td><strong>${s.name}</strong></td>
+      <td style="color:var(--text3);font-feature-settings:'tnum'">${s.roll_number}</td>
+      <td><span class="badge badge-blue">${s.class_name}</span></td>
+      <td>${s.year ? `<span class="badge badge-neutral">${s.year}</span>` : '<span style="color:var(--text3)">—</span>'}</td>
+      <td>${s.gender ? `<span class="badge ${s.gender === 'Male' ? 'badge-blue' : s.gender === 'Female' ? 'badge-amber' : 'badge-neutral'}">${s.gender}</span>` : '<span style="color:var(--text3)">—</span>'}</td>
+      <td><span class="badge ${s.has_face ? 'badge-green' : 'badge-amber'}">${s.has_face ? 'Enrolled' : 'No photo'}</span></td>
+    </tr>`;
+            }).join("");
+        }
+
+        // ══ SETTINGS ══════════════════════════════════════════════
+        async function renderSettings() {
+            const vc = document.getElementById("view-container");
+            vc.innerHTML = `
+  <div class="card" style="max-width:480px">
+    <div class="card-top"><div><div class="card-title">Attendance Window</div><div class="card-sub">Students can only be marked present within this window.</div></div></div>
+    <div style="padding:20px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+        <div class="if-field"><label>Start Time</label><input class="if-input" type="time" id="set-start"></div>
+        <div class="if-field"><label>End Time</label><input class="if-input" type="time" id="set-end"></div>
+      </div>
+      <div class="if-msg" id="set-msg"></div>
+      <div style="margin-top:14px"><button class="btn-primary" id="set-save-btn" onclick="saveSettings()">Save changes</button></div>
+    </div>
+  </div>`;
+            try {
+                const res = await fetch(`${API}/admin/config`, { headers: ah() });
+                if (res.ok) {
+                    const cfg = await res.json();
+                    document.getElementById("set-start").value = cfg.start_time || "09:00";
+                    document.getElementById("set-end").value = cfg.end_time || "10:00";
+                }
+            } catch { }
+        }
+
+        async function saveSettings() {
+            const s = document.getElementById("set-start").value;
+            const e = document.getElementById("set-end").value;
+            if (!s || !e) { setMsg("set-msg", "Both times required.", "err"); return; }
+            if (s >= e) { setMsg("set-msg", "End must be after start.", "err"); return; }
+            spin("set-save-btn", true);
+            try {
+                const res = await fetch(`${API}/admin/config`, { method: "POST", headers: ah(), body: JSON.stringify({ start_time: s, end_time: e }) });
+                const d = await res.json();
+                if (!res.ok) throw new Error(d.detail || "Failed");
+                setMsg("set-msg", `✓ Saved. Window: ${s} — ${e}`, "ok");
+            } catch (ex) { setMsg("set-msg", ex.message, "err"); }
+            finally { spin("set-save-btn", false); }
+        }
+    </script>
+</body>
+
+</html>
